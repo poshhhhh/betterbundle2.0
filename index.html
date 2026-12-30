@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="Tok Abah Bundle - quick QR &amp; cash sales counter">
+    <meta name="theme-color" content="#0b1220">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Tok Abah Bundle</title>
+    <script>
+        window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    </script>
+    <script defer src="/_vercel/insights/script.js"></script>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        :root {
+            color-scheme: light dark;
+            --bg: #e8edf4; --card: #ffffff; --card2: #f4f7fb;
+            --text: #0f172a; --muted: #64748b; --faint: #94a3b8;
+            --border: #e2e8f0;
+            --qr: #6366f1; --qr-press: #4338ca;
+            --cash: #10b981; --cash-press: #047857;
+            --danger: #dc2626;
+            --shadow: 0 10px 30px rgba(15, 23, 42, .12);
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #0b1220; --card: #161f33; --card2: #101828;
+                --text: #e5eaf3; --muted: #9aa7bd; --faint: #66748c;
+                --border: #263149;
+                --qr: #818cf8; --qr-press: #6366f1;
+                --cash: #34d399; --cash-press: #10b981;
+                --danger: #f87171;
+                --shadow: 0 10px 30px rgba(0, 0, 0, .5);
+            }
+        }
+        html, body { margin: 0; }
+        body {
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg); color: var(--text);
+            min-height: 100vh; display: flex; justify-content: center;
+        }
+        .app {
+            width: 100%; max-width: 430px; min-height: 100vh;
+            background: var(--card2); padding: 14px 18px 26px;
+            display: flex; flex-direction: column; box-shadow: var(--shadow);
+        }
+        header { display: flex; align-items: center; justify-content: space-between; padding: 6px 0 14px; }
+        header h1 { font-size: 17px; font-weight: 800; letter-spacing: .14em; margin: 0; text-align: center; flex: 1; }
+        .spacer { width: 44px; }
+        .icon-btn {
+            width: 44px; height: 44px; border-radius: 999px; border: 1px solid var(--border);
+            background: var(--card); color: var(--muted); display: flex; align-items: center;
+            justify-content: center; cursor: pointer; transition: .15s; touch-action: manipulation;
+        }
+        .icon-btn:active { transform: scale(.9); color: var(--qr); }
+        .total-card {
+            background: var(--card); border: 1px solid var(--border); border-radius: 22px;
+            padding: 20px 18px 16px; text-align: center; box-shadow: 0 4px 16px rgba(15, 23, 42, .06);
+        }
+        .label { font-size: 10px; font-weight: 800; letter-spacing: .22em; color: var(--faint); text-transform: uppercase; }
+        .grand {
+            font-size: clamp(44px, 14vw, 62px); font-weight: 900; letter-spacing: -.02em;
+            margin: 6px 0 2px; font-variant-numeric: tabular-nums; line-height: 1.1;
+        }
+        .today-row { display: flex; justify-content: center; gap: 10px; font-size: 12px; color: var(--muted); font-weight: 600; }
+        .split { margin-top: 14px; }
+        .split-bar { height: 8px; border-radius: 99px; overflow: hidden; display: flex; background: var(--border); }
+        .seg { height: 100%; transition: width .3s ease; }
+        .seg.qr { background: var(--qr); }
+        .seg.cash { background: var(--cash); }
+        .split-labels { display: flex; justify-content: space-between; font-size: 10px; margin-top: 6px; color: var(--muted); font-weight: 700; }
+        .split-labels .qr b { color: var(--qr); }
+        .split-labels .cash b { color: var(--cash); }
+        .pay-section { margin-top: 18px; }
+        .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .tag { font-size: 10px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; padding: 4px 10px; border-radius: 99px; }
+        .qr-tag { color: var(--qr); background: rgba(99, 102, 241, .13); }
+        .cash-tag { color: var(--cash); background: rgba(16, 185, 129, .13); }
+        .sub { font-weight: 800; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+        .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .pay-btn {
+            height: 52px; border: none; border-radius: 14px; color: #fff; font-weight: 800;
+            font-size: 15px; cursor: pointer; transition: .12s; user-select: none; touch-action: manipulation;
+        }
+        .pay-btn.qr { background: var(--qr); box-shadow: 0 3px 10px rgba(99, 102, 241, .3); }
+        .pay-btn.qr:active { background: var(--qr-press); transform: scale(.93); }
+        .pay-btn.cash { background: var(--cash); box-shadow: 0 3px 10px rgba(16, 185, 129, .3); }
+        .pay-btn.cash:active { background: var(--cash-press); transform: scale(.93); }
+        .custom-btn {
+            width: 100%; margin-top: 8px; padding: 10px; border: 1.5px dashed var(--border);
+            background: transparent; color: var(--muted); border-radius: 12px;
+            font-weight: 700; font-size: 12px; cursor: pointer; touch-action: manipulation;
+        }
+        .custom-btn:active { color: var(--qr); border-color: var(--qr); }
+        .activity { margin-top: 22px; flex: 1; display: flex; flex-direction: column; min-height: 130px; }
+        .activity-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .activity-head h2 { font-size: 10px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; color: var(--faint); margin: 0; }
+        .link-btn { background: none; border: none; color: var(--qr); font-size: 11px; font-weight: 700; cursor: pointer; padding: 4px; }
+        #history { list-style: none; margin: 0; padding: 0 2px 8px 0; overflow-y: auto; max-height: 280px; scrollbar-width: none; }
+        #history::-webkit-scrollbar { display: none; }
+        .day-sep { font-size: 10px; font-weight: 800; color: var(--faint); text-transform: uppercase; letter-spacing: .12em; padding: 8px 2px 4px; }
+        .tx {
+            display: flex; align-items: center; gap: 8px; background: var(--card);
+            border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; margin-bottom: 6px;
+        }
+        .badge { font-size: 9px; font-weight: 800; letter-spacing: .08em; padding: 3px 7px; border-radius: 6px; color: #fff; }
+        .badge.qr { background: var(--qr); }
+        .badge.cash { background: var(--cash); }
+        .tx .amt { font-weight: 800; font-size: 13px; font-variant-numeric: tabular-nums; }
+        .tx .note { font-size: 10px; color: var(--faint); font-style: italic; }
+        .tx .time { margin-left: auto; color: var(--faint); font-size: 10px; font-variant-numeric: tabular-nums; }
+        .empty { color: var(--faint); font-size: 12px; text-align: center; padding: 18px 0; }
+        footer { margin-top: 12px; text-align: center; }
+        .reset-btn {
+            background: none; border: none; color: var(--faint); font-size: 10px; font-weight: 800;
+            letter-spacing: .18em; text-transform: uppercase; cursor: pointer; padding: 10px;
+        }
+        .reset-btn:active { color: var(--danger); }
+        .overlay {
+            position: fixed; inset: 0; background: rgba(8, 12, 24, .55);
+            display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50;
+        }
+        .overlay.hidden { display: none; }
+        .modal {
+            width: 100%; max-width: 340px; background: var(--card); border-radius: 18px;
+            padding: 18px; border: 1px solid var(--border); box-shadow: var(--shadow);
+        }
+        .modal h3 { margin: 0 0 12px; font-size: 14px; }
+        .modal input {
+            width: 100%; padding: 12px 14px; font-size: 18px; font-weight: 700; border-radius: 12px;
+            border: 1.5px solid var(--border); background: var(--card2); color: var(--text); outline: none;
+        }
+        .modal input:focus { border-color: var(--qr); }
+        .chips { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+        .chip {
+            border: 1px solid var(--border); background: var(--card2); color: var(--muted);
+            border-radius: 99px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+        }
+        .modal-actions { display: flex; gap: 8px; margin-top: 14px; }
+        .modal-actions button { flex: 1; padding: 11px; border-radius: 12px; font-weight: 800; font-size: 13px; cursor: pointer; }
+        .ghost { background: var(--card2); color: var(--muted); border: 1px solid var(--border); }
+        .primary { background: var(--qr); color: #fff; border: none; }
+        .primary.cash { background: var(--cash); }
+        .toast {
+            position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(8px);
+            background: var(--text); color: var(--card); padding: 10px 16px; border-radius: 99px;
+            font-size: 12px; font-weight: 700; opacity: 0; pointer-events: none;
+            transition: .25s; z-index: 60; box-shadow: 0 8px 24px rgba(0, 0, 0, .35); white-space: nowrap;
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    </style>
+</head>
+<body>
+
+<main class="app">
+    <header>
+        <div class="spacer"></div>
+        <h1>TOK ABAH BUNDLE</h1>
+        <button id="undoBtn" class="icon-btn" aria-label="Undo last entry" title="Undo last entry">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
+            </svg>
+        </button>
+    </header>
+
+    <section class="total-card">
+        <span class="label">Grand Total Revenue</span>
+        <div id="grandTotal" class="grand" aria-live="polite">$0</div>
+        <div class="today-row">
+            <span id="todayTotal">Today: $0</span>
+            <span id="todayCount">0 sales</span>
+        </div>
+        <div class="split" aria-hidden="true">
+            <div class="split-bar">
+                <div id="qrBar" class="seg qr" style="width:0%"></div>
+                <div id="cashBar" class="seg cash" style="width:0%"></div>
+            </div>
+            <div class="split-labels">
+                <span class="qr">QR <b id="qrPct">0%</b></span>
+                <span class="cash">Cash <b id="cashPct">0%</b></span>
+            </div>
+        </div>
+    </section>
+
+    <section class="pay-section">
+        <div class="section-head">
+            <span class="tag qr-tag">QR Payment</span>
+            <span id="subQr" class="sub">$0</span>
+        </div>
+        <div class="grid" id="qrGrid"></div>
+        <button class="custom-btn" data-type="qr" type="button">+ Custom amount</button>
+    </section>
+
+    <section class="pay-section">
+        <div class="section-head">
+            <span class="tag cash-tag">Cash Payment</span>
+            <span id="subCash" class="sub">$0</span>
+        </div>
+        <div class="grid" id="cashGrid"></div>
+        <button class="custom-btn" data-type="cash" type="button">+ Custom amount</button>
+    </section>
+
+    <section class="activity">
+        <div class="activity-head">
+            <h2>Recent Activity</h2>
+            <button id="exportBtn" class="link-btn" type="button">Export CSV</button>
+        </div>
+        <ul id="history"></ul>
+    </section>
+
+    <footer>
+        <button id="resetBtn" class="reset-btn" type="button">Reset Records</button>
+    </footer>
+</main>
+
+<div id="modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+        <h3 id="modalTitle">Custom amount</h3>
+        <input id="customInput" type="text" inputmode="decimal" enterkeyhint="done"
+               placeholder="Amount in $" autocomplete="off" aria-label="Custom amount">
+        <div class="chips" id="chips"></div>
+        <div class="modal-actions">
+            <button id="cancelBtn" class="ghost" type="button">Cancel</button>
+            <button id="addBtn" class="primary" type="button">Add</button>
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast" role="status"></div>
+
+<script>
+(() => {
+    'use strict';
+
+    const PRESETS = [5, 10, 15, 20, 25, 30, 50, 100];
+    const KEY = 'tokabah_v2';
+    const MAX_SHOWN = 40;
+
+    // ---------- state ----------
+    let tx = [];
+    try {
+        const raw = localStorage.getItem(KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.tx)) tx = parsed.tx;
+        }
+    } catch (_) { /* corrupted storage -> start fresh */ }
+
+    // ---------- helpers ----------
+    const $ = (id) => document.getElementById(id);
+    const els = {
+        grand: $('grandTotal'), subQr: $('subQr'), subCash: $('subCash'),
+        todayTotal: $('todayTotal'), todayCount: $('todayCount'),
+        qrBar: $('qrBar'), cashBar: $('cashBar'), qrPct: $('qrPct'), cashPct: $('cashPct'),
+        history: $('history'), toast: $('toast'), modal: $('modal'),
+        modalTitle: $('modalTitle'), customInput: $('customInput'),
+        addBtn: $('addBtn'), chips: $('chips')
+    };
+
+    let modalType = 'qr';
+    let toastTimer;
+
+    const money = (n) => '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+    const label = (type) => type === 'qr' ? 'QR' : 'Cash';
+
+    function save() {
+        try { localStorage.setItem(KEY, JSON.stringify({ tx })); }
+        catch (_) { toast('Could not save (storage unavailable)'); }
+    }
+
+    function toast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => els.toast.classList.remove('show'), 1900);
+    }
+
+    function vibrate(ms) { if (navigator.vibrate) navigator.vibrate(ms || 12); }
+
+    // Import totals from the previous version once, so records are not lost on upgrade
+    (function migrate() {
+        const oldQr = parseFloat(localStorage.getItem('qrTotal')) || 0;
+        const oldCash = parseFloat(localStorage.getItem('cashTotal')) || 0;
+        if (!oldQr && !oldCash) return;
+        const now = Date.now();
+        if (oldQr > 0) tx.push({ ts: now, type: 'qr', amount: oldQr, note: 'Opening balance (imported)' });
+        if (oldCash > 0) tx.push({ ts: now, type: 'cash', amount: oldCash, note: 'Opening balance (imported)' });
+        ['qrTotal', 'cashTotal', 'salesHistory'].forEach(k => localStorage.removeItem(k));
+        save();
+    })();
+
+    // ---------- actions ----------
+    function add(type, amount) {
+        amount = Math.round(Number(amount) * 100) / 100;
+        if (!isFinite(amount) || amount <= 0) return;
+        tx.push({ ts: Date.now(), type, amount });
+        save(); render(); vibrate();
+        toast(`${label(type)} +${money(amount)} added`);
+    }
+
+    function undoLast() {
+        if (!tx.length) { toast('Nothing to undo'); return; }
+        const last = tx.pop();
+        save(); render(); vibrate(8);
+        toast(`Undone: ${label(last.type)} -${money(last.amount)}`);
+    }
+
+    function resetAll() {
+        if (!tx.length) { toast('No records to reset'); return; }
+        if (confirm('Reset ALL records? This cannot be undone.')) {
+            tx = []; save(); render(); toast('All records cleared');
+        }
+    }
+
+    function exportCSV() {
+        if (!tx.length) { toast('No records to export'); return; }
+        const rows = [['Date', 'Time', 'Payment', 'Amount', 'Note']];
+        for (const t of tx) {
+            const d = new Date(t.ts);
+            rows.push([
+                d.toLocaleDateString('en-CA'),
+                d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+                label(t.type).toUpperCase(),
+                t.amount,
+                t.note || ''
+            ]);
+        }
+        const csv = rows.map(r => r.join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `tok-abah-sales-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        toast('CSV exported');
+    }
+
+    // ---------- custom amount modal ----------
+    function openModal(type) {
+        modalType = type;
+        els.modalTitle.textContent = `Custom amount - ${label(type)}`;
+        els.addBtn.classList.toggle('cash', type === 'cash');
+        els.customInput.value = '';
+        els.modal.classList.remove('hidden');
+        setTimeout(() => els.customInput.focus(), 50);
+    }
+    function closeModal() { els.modal.classList.add('hidden'); }
+    function confirmCustom() {
+        const v = parseFloat(String(els.customInput.value).replace(/[^0-9.]/g, ''));
+        if (!isFinite(v) || v <= 0) { toast('Enter a valid amount'); return; }
+        add(modalType, v);
+        closeModal();
+    }
+
+    // ---------- build preset buttons ----------
+    function buildGrid(gridId, type) {
+        const grid = $(gridId);
+        for (const amt of PRESETS) {
+            const b = document.createElement('button');
+            b.className = `pay-btn ${type}`;
+            b.type = 'button';
+            b.textContent = `$${amt}`;
+            b.setAttribute('aria-label', `Add ${money(amt)} ${label(type)} payment`);
+            b.addEventListener('click', () => add(type, amt));
+            grid.appendChild(b);
+        }
+    }
+
+    // ---------- rendering ----------
+    function dayLabel(d) {
+        const now = new Date();
+        const startOf = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+        const diff = Math.round((startOf(now) - startOf(d)) / 86400000);
+        if (diff === 0) return 'Today';
+        if (diff === 1) return 'Yesterday';
+        return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+    }
+
+    function render() {
+        const qr = tx.reduce((s, t) => t.type === 'qr' ? s + t.amount : s, 0);
+        const cash = tx.reduce((s, t) => t.type === 'cash' ? s + t.amount : s, 0);
+        const total = qr + cash;
+
+        els.grand.textContent = money(total);
+        els.subQr.textContent = money(qr);
+        els.subCash.textContent = money(cash);
+
+        const now = new Date();
+        const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        const todays = tx.filter(t => t.ts >= startOfToday);
+        const tSum = todays.reduce((s, t) => s + t.amount, 0);
+        els.todayTotal.textContent = `Today: ${money(tSum)}`;
+        els.todayCount.textContent = `${todays.length} sale${todays.length === 1 ? '' : 's'}`;
+
+        const qrPct = total ? Math.round(qr / total * 100) : 0;
+        els.qrBar.style.width = qrPct + '%';
+        els.cashBar.style.width = (total ? 100 - qrPct : 0) + '%';
+        els.qrPct.textContent = (total ? qrPct : 0) + '%';
+        els.cashPct.textContent = (total ? 100 - qrPct : 0) + '%';
+
+        const recent = tx.slice(-MAX_SHOWN).reverse();
+        const html = [];
+        let lastDay = null;
+        for (const t of recent) {
+            const d = new Date(t.ts);
+            const key = d.toDateString();
+            if (key !== lastDay) {
+                html.push(`<li class="day-sep">${dayLabel(d)}</li>`);
+                lastDay = key;
+            }
+            html.push(`<li class="tx">
+                <span class="badge ${t.type}">${label(t.type).toUpperCase()}</span>
+                <span class="amt">+${money(t.amount)}</span>
+                ${t.note ? `<span class="note">${t.note}</span>` : ''}
+                <span class="time">${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+            </li>`);
+        }
+        els.history.innerHTML = html.length
+            ? html.join('')
+            : '<li class="empty">No sales yet - tap a button to start.</li>';
+    }
+
+    // ---------- wiring ----------
+    buildGrid('qrGrid', 'qr');
+    buildGrid('cashGrid', 'cash');
+
+    document.querySelectorAll('.custom-btn').forEach(b =>
+        b.addEventListener('click', () => openModal(b.dataset.type)));
+
+    for (const amt of [5, 10, 20, 50, 100]) {
+        const c = document.createElement('button');
+        c.className = 'chip'; c.type = 'button'; c.textContent = '$' + amt;
+        c.addEventListener('click', () => { els.customInput.value = amt; els.customInput.focus(); });
+        els.chips.appendChild(c);
+    }
+
+    $('undoBtn').addEventListener('click', undoLast);
+    $('resetBtn').addEventListener('click', resetAll);
+    $('exportBtn').addEventListener('click', exportCSV);
+    $('cancelBtn').addEventListener('click', closeModal);
+    els.addBtn.addEventListener('click', confirmCustom);
+    els.customInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') confirmCustom(); });
+    els.modal.addEventListener('click', (e) => { if (e.target === els.modal) closeModal(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+    render();
+})();
+</script>
+</body>
+</html>
